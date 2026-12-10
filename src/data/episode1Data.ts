@@ -371,7 +371,7 @@ export const EP1_CUTSCENES: Record<'cg1' | 'cg2' | 'cg3', CutsceneConfig> = {
     title: '🎬 第一幕 · 烈焰腾空 · 飞向 38 万千米外',
     subtitle: '超低温白雾翻涌点火 → 穿破云层助推器分离 → 跃入深空轨道回望蓝地球！',
     durationBadge: 'IMAX 1080P · 多镜头加长版',
-    videoFile: './assets/videos/ep1_cg1_launch.mp4',
+    videoFile: './assets/videos/ep1_cg1_v2.mp4',
     fallbackImage: './assets/expedition/ep1_cg1_keyframe.jpg',
     narrationAudio: 'ep1/ep1_cg1_narration.mp3',
     caption:
@@ -383,7 +383,7 @@ export const EP1_CUTSCENES: Record<'cg1' | 'cg2' | 'cg3', CutsceneConfig> = {
     title: '🎬 第二幕 · 南极着陆 · 踏足静海望地球',
     subtitle: '反推引擎扬起月尘稳稳触地 → 呦呦舰长与小狗来奇迈出月球第一步！',
     durationBadge: 'IMAX 1080P · 多镜头加长版',
-    videoFile: './assets/videos/ep1_cg2_moonwalk.mp4',
+    videoFile: './assets/videos/ep1_cg2_v2.mp4',
     fallbackImage: './assets/expedition/ep1_cg2_keyframe.jpg',
     narrationAudio: 'ep1/ep1_cg2_narration.mp3',
     caption:
@@ -395,7 +395,7 @@ export const EP1_CUTSCENES: Record<'cg1' | 'cg2' | 'cg3', CutsceneConfig> = {
     title: '🎬 终幕 · 水冰灯塔点亮 · 星盘插旗凯旋',
     subtitle: '月球南极前哨基地穹顶通电点亮 → 呦呦与来奇插旗致敬圆满凯旋！',
     durationBadge: 'IMAX 1080P · 多镜头加长版',
-    videoFile: './assets/videos/ep1_cg3_victory.mp4',
+    videoFile: './assets/videos/ep1_cg3_v2.mp4',
     fallbackImage: './assets/expedition/ep1_cg3_keyframe.jpg',
     narrationAudio: 'ep1/ep1_cg3_narration.mp3',
     caption:

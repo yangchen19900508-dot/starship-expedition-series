@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { SkipForward, Film, RotateCcw, Play, Pause, Loader2 } from 'lucide-react';
+import { SkipForward, Film, RotateCcw, Play, Pause } from 'lucide-react';
 import { CutsceneConfig } from '../../data/episode1Data';
 import { speechEngine } from '../../utils/speechEngine';
 import { audioEngine } from '../../utils/audioEngine';
@@ -10,107 +10,87 @@ interface CutsceneTheaterProps {
   onContinue: () => void;
 }
 
-const VIDEO_CACHE_BUST = 'ios31';
-
 /**
- * 2.0 IMAX 电影级过场视频剧场（iPad Safari 专属播放加固版）
- * - 使用 H.264 Main@L3.1 + faststart 流式播放，不经 Service Worker 拦截
- * - 显式同步 DOM muted / playsInline / webkit-playsinline，主动尝试自动播放
- * - 若遇 iPad 省电模式或手势策略拦截自动播放，立刻弹出中央大播放按钮，点击即同步起播画面与旁白
+ * 2.2 音画合一单 <video> IMAX 剧场（与首页序幕大片采用完全一致的 iPad Safari 黄金架构）
+ * - MP4 内置指挥官/来奇原声 AAC 配音，彻底避免 HTMLAudioElement 与 <video> 抢占 iOS AVPlayer 会话
+ * - 绝不在 setTimeout 里强行调用 video.load()，避免打断 Safari 206 Range 握手
+ * - 同时提供中央醒目大按钮与原生 controls（进度条/全屏/重播），在任意 iPad 与省电模式下 100% 可点即播
  */
 export const CutsceneTheater: React.FC<CutsceneTheaterProps> = ({ config, onContinue }) => {
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const [hasVideo, setHasVideo] = useState(true);
   const [imgFallback, setImgFallback] = useState(false);
   const [isPlaying, setIsPlaying] = useState(false);
-  const [isBuffering, setIsBuffering] = useState(true);
-  const [needsTapToPlay, setNeedsTapToPlay] = useState(false);
+  const [hasWatched, setHasWatched] = useState(false);
 
-  const videoUrl = `${config.videoFile}?v=${VIDEO_CACHE_BUST}`;
   const displayImage = imgFallback ? './assets/expedition/duo_bridge.jpg' : config.fallbackImage;
-
-  const tryStartPlayback = (fromUserTap = false) => {
-    const video = videoRef.current;
-    if (!video) return;
-
-    // 显式在 DOM 层强制静音+内联，规避 React JSX 在 iOS Safari 上的 muted 属性不同步缺陷
-    video.muted = true;
-    video.defaultMuted = true;
-    video.playsInline = true;
-    video.setAttribute('playsinline', 'true');
-    video.setAttribute('webkit-playsinline', 'true');
-
-    if (fromUserTap && video.ended) {
-      video.currentTime = 0;
-    }
-
-    const p = video.play();
-    if (p && typeof p.then === 'function') {
-      p.then(() => {
-        setIsPlaying(true);
-        setNeedsTapToPlay(false);
-        setIsBuffering(false);
-      }).catch(() => {
-        setIsPlaying(false);
-        setIsBuffering(false);
-        setNeedsTapToPlay(true);
-      });
-    }
-  };
 
   useEffect(() => {
     setHasVideo(true);
     setIsPlaying(false);
-    setIsBuffering(true);
-    setNeedsTapToPlay(false);
-
-    // 播放指挥官 / 小狗来奇电影旁白
-    speechEngine.speak(config.id, config.caption, config.narrationAudio, false);
-
-    // 下一帧同步调用 video.load() 与 video.play()
-    const timer = window.setTimeout(() => {
-      const video = videoRef.current;
-      if (video) {
-        video.load();
-        tryStartPlayback(false);
-      }
-    }, 60);
+    setHasWatched(false);
+    // 进入电影剧场先停掉其他独立语音，避免抢占 iOS 音频通道
+    speechEngine.stop();
 
     return () => {
-      window.clearTimeout(timer);
       speechEngine.stop();
+      audioEngine.setVoiceDucking(false);
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [config.id, config.videoFile]);
+
+  const handlePlayFromButton = () => {
+    const video = videoRef.current;
+    if (!video) return;
+    speechEngine.stop();
+    audioEngine.playClick();
+    if (video.ended) {
+      video.currentTime = 0;
+    }
+    video.muted = audioEngine.getMuted();
+    audioEngine.setVoiceDucking(true);
+    video
+      .play()
+      .then(() => setIsPlaying(true))
+      .catch(() => {
+        // 极端情况下回退静音播放，确保画面绝不卡死
+        video.muted = true;
+        video
+          .play()
+          .then(() => setIsPlaying(true))
+          .catch(() => {
+            setIsPlaying(false);
+            audioEngine.setVoiceDucking(false);
+          });
+      });
+  };
 
   const handleTogglePlay = () => {
     const video = videoRef.current;
     if (!video) return;
-    audioEngine.playClick();
     if (video.paused || video.ended) {
-      tryStartPlayback(true);
-      if (speechEngine.getSpeakingId() !== config.id) {
-        speechEngine.speak(config.id, config.caption, config.narrationAudio, false);
-      }
+      handlePlayFromButton();
     } else {
       video.pause();
       setIsPlaying(false);
-      setNeedsTapToPlay(true);
+      audioEngine.setVoiceDucking(false);
     }
   };
 
   const handleReplay = () => {
     const video = videoRef.current;
+    if (!video) return;
+    speechEngine.stop();
     audioEngine.playClick();
-    speechEngine.speak(config.id, config.caption, config.narrationAudio, false);
-    if (video) {
-      try {
-        video.currentTime = 0;
-      } catch {
-        // 忽略尚未加载完元数据
-      }
-      tryStartPlayback(true);
-    }
+    video.currentTime = 0;
+    video.muted = audioEngine.getMuted();
+    audioEngine.setVoiceDucking(true);
+    video
+      .play()
+      .then(() => setIsPlaying(true))
+      .catch(() => {
+        setIsPlaying(false);
+        audioEngine.setVoiceDucking(false);
+      });
   };
 
   return (
@@ -127,44 +107,34 @@ export const CutsceneTheater: React.FC<CutsceneTheaterProps> = ({ config, onCont
           </span>
         </div>
 
-        {/* 16:9 宽银幕放映区（点击屏幕任意处均可播/停） */}
-        <div
-          className="relative aspect-video bg-black overflow-hidden cursor-pointer"
-          onClick={hasVideo ? handleTogglePlay : undefined}
-        >
+        {/* 16:9 宽银幕放映区（音画合一，原生 controls 支持进度条与全屏） */}
+        <div className="relative aspect-video bg-black overflow-hidden">
           {hasVideo ? (
             <video
               ref={videoRef}
-              key={videoUrl}
+              key={config.videoFile}
+              src={config.videoFile}
               poster={displayImage}
-              autoPlay
-              loop
-              muted
               playsInline
-              preload="auto"
-              controls={false}
-              onLoadStart={() => setIsBuffering(true)}
-              onWaiting={() => setIsBuffering(true)}
-              onCanPlay={() => {
-                setIsBuffering(false);
-                if (!isPlaying && !needsTapToPlay) {
-                  tryStartPlayback(false);
-                }
-              }}
-              onPlaying={() => {
+              controls
+              preload="metadata"
+              onPlay={() => {
+                speechEngine.stop();
                 setIsPlaying(true);
-                setIsBuffering(false);
-                setNeedsTapToPlay(false);
+                audioEngine.setVoiceDucking(true);
               }}
-              onPause={() => setIsPlaying(false)}
-              onError={() => {
-                setHasVideo(false);
-                setIsBuffering(false);
+              onPause={() => {
+                setIsPlaying(false);
+                audioEngine.setVoiceDucking(false);
               }}
+              onEnded={() => {
+                setIsPlaying(false);
+                setHasWatched(true);
+                audioEngine.setVoiceDucking(false);
+              }}
+              onError={() => setHasVideo(false)}
               className="w-full h-full object-cover"
-            >
-              <source src={videoUrl} type="video/mp4" />
-            </video>
+            />
           ) : (
             <img
               src={displayImage}
@@ -175,42 +145,26 @@ export const CutsceneTheater: React.FC<CutsceneTheaterProps> = ({ config, onCont
             />
           )}
 
-          {/* 缓冲中提示 */}
-          {hasVideo && isBuffering && !isPlaying && !needsTapToPlay && (
-            <div className="absolute inset-0 flex items-center justify-center bg-black/35 pointer-events-none">
-              <div className="px-5 py-3 rounded-2xl bg-slate-950/85 border border-sky-400/50 text-sky-100 font-bold text-base flex items-center gap-2.5 shadow-xl">
-                <Loader2 className="w-5 h-5 animate-spin text-sky-400" />
-                <span>正在加载高清电影画面…</span>
-              </div>
-            </div>
-          )}
-
-          {/* 若 iPad 自动播放被拦截或暂停，立即展示超大醒目播放按钮 */}
-          {hasVideo && !isPlaying && needsTapToPlay && (
-            <div className="absolute inset-0 flex items-center justify-center bg-black/35">
+          {/* 未播放时：展示中央超大一键播放按钮（与首页开场大片完全一致，点即秒播） */}
+          {hasVideo && !isPlaying && (
+            <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/25 to-transparent flex items-center justify-center pointer-events-none">
               <button
                 type="button"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  handleTogglePlay();
-                }}
-                className="px-8 py-4 rounded-full bg-amber-500/95 hover:bg-amber-400 border-2 border-white/90 text-white font-extrabold text-lg sm:text-xl flex items-center gap-2.5 shadow-2xl shadow-amber-500/50 cursor-pointer active:scale-95 transition-transform"
+                onClick={handlePlayFromButton}
+                className="pointer-events-auto px-8 py-4 rounded-full bg-amber-500/95 hover:bg-amber-400 border-2 border-white/90 text-white font-extrabold text-lg sm:text-xl flex items-center gap-3 shadow-2xl shadow-amber-500/50 cursor-pointer active:scale-95 transition-transform"
               >
                 <Play className="w-6 h-6 fill-current" />
-                <span>▶ 点击播放电影大片</span>
+                <span>{hasWatched ? '重播本段电影大片' : '▶ 点击播放电影大片（带原声配音）'}</span>
               </button>
             </div>
           )}
 
           {/* 播放中右上角轻巧暂停徽标 */}
           {hasVideo && isPlaying && (
-            <div className="absolute top-3.5 right-3.5 flex items-center gap-2">
+            <div className="absolute top-3.5 right-3.5">
               <button
                 type="button"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  handleTogglePlay();
-                }}
+                onClick={handleTogglePlay}
                 className="px-3.5 py-1.5 rounded-xl bg-black/65 hover:bg-black/85 border border-white/25 text-white text-sm font-bold flex items-center gap-1.5 cursor-pointer"
               >
                 <Pause className="w-4 h-4" />
@@ -218,35 +172,40 @@ export const CutsceneTheater: React.FC<CutsceneTheaterProps> = ({ config, onCont
               </button>
             </div>
           )}
+        </div>
 
-          {/* 电影级底部渐变与大号护眼中文台词字幕 */}
-          <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/95 via-black/65 to-transparent p-5 sm:p-7 pointer-events-none">
-            <div className="inline-flex items-center gap-1.5 text-sm font-extrabold text-sky-300 mb-1.5">
-              <span>{config.speaker === '来奇' ? '🐶 AI 小狗来奇' : '🎙️ 地面总控指挥官'}</span>
-            </div>
-            <p className="text-base sm:text-xl font-bold text-white leading-relaxed drop-shadow">
-              {config.caption}
-            </p>
+        {/* 独立大号护眼中文台词栏（放在视频下方，绝不遮挡 iPad 原生进度条与全屏按钮！） */}
+        <div className="px-5 sm:px-6 py-4 bg-slate-900/90 border-t border-slate-800 space-y-1">
+          <div className="inline-flex items-center gap-1.5 text-sm font-extrabold text-sky-300">
+            <span>{config.speaker === '来奇' ? '🐶 AI 小狗来奇' : '🎙️ 地面总控指挥官'}</span>
           </div>
+          <p className="text-base sm:text-lg font-bold text-white leading-relaxed">
+            {config.caption}
+          </p>
         </div>
 
         {/* 底部剧场控制栏 */}
-        <div className="px-5 sm:px-6 py-4 bg-slate-950/95 flex flex-wrap items-center justify-between gap-3">
+        <div className="px-5 sm:px-6 py-4 bg-slate-950/95 border-t border-slate-800/80 flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap items-center gap-2.5">
             <button
               type="button"
               onClick={handleReplay}
-              className="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-100 text-base font-bold flex items-center gap-2 cursor-pointer active:scale-95"
+              className="px-4 py-2.5 rounded-xl bg-amber-500/25 hover:bg-amber-500/40 border border-amber-400/60 text-amber-100 text-base font-bold flex items-center gap-2 cursor-pointer active:scale-95"
             >
               <RotateCcw className="w-4 h-4" />
-              <span>重播本段</span>
+              <span>从头播放大片</span>
             </button>
             <SpeakButton
               audioId={config.id}
               audioFile={config.narrationAudio}
               fallbackText={config.caption}
               speaker={config.speaker === '来奇' ? 'laiki' : 'commander'}
-              label={config.speaker === '来奇' ? '🐶 重听来奇播报' : '🎙️ 重听指挥官旁白'}
+              label={config.speaker === '来奇' ? '🐶 单听来奇旁白' : '🎙️ 单听指挥官旁白'}
+              onPlayed={() => {
+                if (videoRef.current && !videoRef.current.paused) {
+                  videoRef.current.pause();
+                }
+              }}
               size="md"
             />
           </div>
@@ -254,7 +213,11 @@ export const CutsceneTheater: React.FC<CutsceneTheaterProps> = ({ config, onCont
           <button
             type="button"
             onClick={() => {
+              if (videoRef.current && !videoRef.current.paused) {
+                videoRef.current.pause();
+              }
               speechEngine.stop();
+              audioEngine.setVoiceDucking(false);
               onContinue();
             }}
             className="w-full sm:w-auto px-8 py-3.5 rounded-2xl bg-gradient-to-r from-sky-500 via-blue-500 to-indigo-500 hover:from-sky-400 hover:to-indigo-400 text-white font-extrabold text-base sm:text-lg flex items-center justify-center gap-2 shadow-xl shadow-sky-500/30 cursor-pointer active:scale-95"

@@ -106,7 +106,7 @@ export const App: React.FC = () => {
                 星际远征系列
               </div>
               <div className="text-xs text-amber-300/90 font-mono">
-                2.0 旗舰互动电影版
+                v2.2 旗舰互动电影版
               </div>
             </div>
           </div>
