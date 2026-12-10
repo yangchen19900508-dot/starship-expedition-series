@@ -125,21 +125,6 @@ export const Episode1MoonExpedition: React.FC<Episode1MoonExpeditionProps> = ({
               </button>
             );
           })}
-          <button
-            type="button"
-            onClick={() =>
-              speechEngine.speak(
-                'youyou_scan_bar',
-                '莱奇，快帮我扫描一下，哪里出问题了？',
-                'ep1/youyou_scan.mp3',
-                true,
-              )
-            }
-            className="ml-auto px-3 py-1.5 rounded-xl text-[11px] sm:text-xs font-bold whitespace-nowrap transition-all cursor-pointer border bg-purple-500/20 hover:bg-purple-500/35 border-purple-400/45 text-purple-200 shrink-0"
-            title="呼喊太空小狗来奇扫描飞船状态"
-          >
-            🔍 喊来奇扫描
-          </button>
         </div>
       </div>
 
@@ -213,21 +198,6 @@ export const Episode1MoonExpedition: React.FC<Episode1MoonExpeditionProps> = ({
 
           <div className="p-4 sm:p-6 flex flex-col sm:flex-row items-center justify-between gap-4">
             <div className="flex flex-wrap gap-2">
-              <button
-                type="button"
-                onClick={() =>
-                  speechEngine.speak(
-                    'youyou_intro_btn',
-                    '大家好，我是小小宇航员悠悠，这是我的好伙伴莱奇。',
-                    'ep1/youyou_intro.mp3',
-                    false,
-                  )
-                }
-                className="px-4 py-2.5 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/55 text-emerald-200 text-xs font-bold flex items-center gap-1.5 cursor-pointer active:scale-95"
-              >
-                <Volume2 className="w-4 h-4" />
-                <span>🧑‍🚀 呦呦自我介绍</span>
-              </button>
               <button
                 type="button"
                 onClick={handleReplayPrologue}
@@ -368,31 +338,14 @@ export const Episode1MoonExpedition: React.FC<Episode1MoonExpeditionProps> = ({
             <div className="text-xs text-slate-400">
               下集预告：🔴 第 2 集《火星远征：奥林帕斯前哨》（稀薄大气三段减速 + 二氧化碳造甲烷燃料）敬请期待！
             </div>
-            <div className="flex flex-wrap items-center gap-2">
-              <button
-                type="button"
-                onClick={() =>
-                  speechEngine.speak(
-                    'youyou_win_btn',
-                    '耶！任务圆满成功，我们太棒了！',
-                    'ep1/youyou_win.mp3',
-                    false,
-                  )
-                }
-                className="px-4 py-3 rounded-2xl bg-amber-500/25 hover:bg-amber-500/35 border border-amber-400/60 text-amber-200 text-sm font-bold flex items-center gap-1.5 cursor-pointer active:scale-95"
-              >
-                <Volume2 className="w-4 h-4" />
-                <span>🧑‍🚀 听呦呦凯旋欢呼</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => goStage('briefing')}
-                className="px-6 py-3 rounded-2xl bg-sky-500/30 hover:bg-sky-500/45 border border-sky-400/60 text-white text-sm font-bold flex items-center gap-2 cursor-pointer active:scale-95"
-              >
-                <RotateCcw className="w-4 h-4" />
-                <span>重玩第 1 集登月首航</span>
-              </button>
-            </div>
+            <button
+              type="button"
+              onClick={() => goStage('briefing')}
+              className="px-6 py-3 rounded-2xl bg-sky-500/30 hover:bg-sky-500/45 border border-sky-400/60 text-white text-sm font-bold flex items-center gap-2 cursor-pointer active:scale-95"
+            >
+              <RotateCcw className="w-4 h-4" />
+              <span>重玩第 1 集登月首航</span>
+            </button>
           </div>
         </div>
       )}

@@ -32,9 +32,8 @@ export const CutsceneTheater: React.FC<CutsceneTheaterProps> = ({ config, onCont
         if (active) setHasVideo(false);
       });
 
-    // 优先播放呦呦舰长真人原声，若无则回退指挥官/来奇旁白
-    const primaryAudio = config.youyouOptionalAudio || config.narrationAudio;
-    speechEngine.speak(config.id, config.caption, primaryAudio, false);
+    // 自动播放指挥官 / 小狗来奇电影旁白配音
+    speechEngine.speak(config.id, config.caption, config.narrationAudio, false);
 
     return () => {
       active = false;
@@ -104,30 +103,13 @@ export const CutsceneTheater: React.FC<CutsceneTheaterProps> = ({ config, onCont
               <RotateCcw className="w-3.5 h-3.5" />
               <span>重播本段</span>
             </button>
-            {config.youyouOptionalAudio && (
-              <button
-                type="button"
-                onClick={() =>
-                  speechEngine.speak(
-                    `${config.id}_youyou`,
-                    config.caption,
-                    config.youyouOptionalAudio,
-                    false,
-                  )
-                }
-                className="px-3.5 py-2 rounded-xl bg-amber-500/25 hover:bg-amber-500/35 border border-amber-400/55 text-amber-200 text-xs font-bold flex items-center gap-1.5 cursor-pointer"
-              >
-                <Volume2 className="w-3.5 h-3.5" />
-                <span>🧑‍🚀 呦呦舰长原声</span>
-              </button>
-            )}
             <button
               type="button"
               onClick={() => speechEngine.speak(config.id, config.caption, config.narrationAudio, false)}
               className="px-3.5 py-2 rounded-xl bg-sky-500/20 hover:bg-sky-500/30 border border-sky-400/40 text-sky-200 text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
             >
               <Volume2 className="w-3.5 h-3.5" />
-              <span>🎙️ 指挥官旁白</span>
+              <span>{config.speaker === '来奇' ? '🐶 听来奇播报' : '🎙️ 听指挥官旁白'}</span>
             </button>
           </div>
 

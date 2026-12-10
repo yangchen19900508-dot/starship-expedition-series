@@ -53,9 +53,9 @@ export const App: React.FC = () => {
     audioEngine.playWarp();
     setHasStarted(true);
     speechEngine.speak(
-      'youyou_intro_welcome',
-      '大家好，我是小小宇航员悠悠，这是我的好伙伴莱奇。',
-      'ep1/youyou_intro.mp3',
+      'ep1_intro_cmd',
+      '星际探索号，地面总控中心呼叫呦呦舰长！月球南极发现神秘水冰信号，请做好登月出发准备！',
+      'ep1/ep1_intro_cmd.mp3',
       false,
     );
   };
@@ -231,7 +231,7 @@ export const App: React.FC = () => {
       {/* 星空庆典烟花 */}
       <FireworksOverlay burstKey={fireworksKey} />
 
-      {/* 专属全屏启动遮罩（解锁 iPad Safari 音频并立刻播报呦呦真人自我介绍！） */}
+      {/* 专属全屏启动遮罩（解锁 iPad Safari 音频并立刻播报总控指挥官任务呼叫） */}
       {!hasStarted && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#030712] p-4">
           <img
@@ -258,7 +258,7 @@ export const App: React.FC = () => {
             <div>
               <div className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-amber-500/20 border border-amber-400/50 text-amber-200 text-xs font-bold mb-2">
                 <Sparkles className="w-3.5 h-3.5" />
-                <span>独立航天数理化互动电影系列 · 呦呦真人配音版</span>
+                <span>独立航天数理化互动电影系列 · IMAX 1080P 电影版</span>
               </div>
               <h1 className="text-3xl sm:text-4xl font-extrabold text-white tracking-tight">
                 星际远征系列

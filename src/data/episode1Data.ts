@@ -86,7 +86,6 @@ export interface CutsceneConfig {
   videoFile: string;
   fallbackImage: string;
   narrationAudio: string;
-  youyouOptionalAudio: string;
   caption: string;
   speaker: '指挥官' | '来奇';
 }
@@ -99,7 +98,6 @@ export const EP1_CUTSCENES: Record<'cg1' | 'cg2' | 'cg3', CutsceneConfig> = {
     videoFile: './assets/videos/ep1_cg1_launch.mp4',
     fallbackImage: './assets/expedition/ep1_cg1_keyframe.jpg',
     narrationAudio: 'ep1/ep1_cg1_narration.mp3',
-    youyouOptionalAudio: 'ep1/youyou_launch.mp3',
     caption: '“烈焰腾空！呦呦舰长拉下发射推杆，星际探索号冲破地球大气层，向月球全速进发！”',
     speaker: '指挥官',
   },
@@ -110,7 +108,6 @@ export const EP1_CUTSCENES: Record<'cg1' | 'cg2' | 'cg3', CutsceneConfig> = {
     videoFile: './assets/videos/ep1_cg2_moonwalk.mp4',
     fallbackImage: './assets/expedition/ep1_cg2_keyframe.jpg',
     narrationAudio: 'ep1/ep1_cg2_narration.mp3',
-    youyouOptionalAudio: 'ep1/youyou_wow.mp3',
     caption: '“舱门缓缓开启，呦呦与来奇迈出月球第一步。漆黑深空之中，蔚蓝的地球家园正静静升起！”',
     speaker: '指挥官',
   },
@@ -121,7 +118,6 @@ export const EP1_CUTSCENES: Record<'cg1' | 'cg2' | 'cg3', CutsceneConfig> = {
     videoFile: './assets/videos/ep1_cg3_victory.mp4',
     fallbackImage: './assets/expedition/ep1_cg3_keyframe.jpg',
     narrationAudio: 'ep1/ep1_cg3_narration.mp3',
-    youyouOptionalAudio: 'ep1/youyou_win.mp3',
     caption: '“汪呜！星盘旗帜稳稳插上月球南极啦！呦呦舰长，你用数学、物理和化学的力量征服了第一颗星球！”',
     speaker: '来奇',
   },

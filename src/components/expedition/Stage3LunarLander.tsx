@@ -40,16 +40,7 @@ export const Stage3LunarLander: React.FC<Stage3LunarLanderProps> = ({ onComplete
   });
 
   const resetLander = () => {
-    const wasBounced = simRef.current.status === 'bounced';
     audioEngine.playClick();
-    if (wasBounced) {
-      speechEngine.speak(
-        'youyou_retry',
-        '哎呀，差点成功！没关系，咱们重新调整一下，再试一次！',
-        'ep1/youyou_retry.mp3',
-        false,
-      );
-    }
     simRef.current = {
       ...simRef.current,
       x: 0.42 + Math.random() * 0.16,
