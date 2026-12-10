@@ -36,24 +36,22 @@ export default defineConfig({
         ],
       },
       workbox: {
-        // 仅预缓存轻量的代码、图标与小图，绝不把大体积 MP4 视频塞进首屏 precache，保证 iPad 秒开
+        cleanupOutdatedCaches: true,
+        skipWaiting: true,
+        clientsClaim: true,
+        // 仅预缓存轻量的代码、图标与小图；绝不预缓存且绝不拦截 .mp4 视频流，避免破坏 iOS Safari 206 Range 请求
         globPatterns: ['**/*.{js,css,html,ico,png,svg,woff2,jpg,jpeg,webp}'],
         globIgnores: ['**/assets/videos/**', '**/assets/audio/**'],
         maximumFileSizeToCacheInBytes: 8 * 1024 * 1024,
         runtimeCaching: [
           {
-            // 视频走原生 HTTP Range 流式按需播放，彻底避免 iOS Safari 206 Range 缓存卡顿
-            urlPattern: ({ url }: { url: URL }) => url.pathname.includes('/assets/videos/'),
-            handler: 'NetworkOnly',
-          },
-          {
-            // 语音 MP3 与海报图按需 CacheFirst 离线缓存
+            // 仅缓存语音 MP3 与海报图；.mp4 视频完全不进 Service Worker，直接走原生 HTTP 字节流
             urlPattern: ({ url }: { url: URL }) =>
               url.pathname.includes('/assets/audio/') ||
               url.pathname.includes('/assets/expedition/'),
             handler: 'CacheFirst',
             options: {
-              cacheName: 'expedition-media-v2',
+              cacheName: 'expedition-media-v3',
               expiration: {
                 maxEntries: 120,
                 maxAgeSeconds: 60 * 60 * 24 * 30,

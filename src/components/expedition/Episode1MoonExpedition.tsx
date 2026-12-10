@@ -157,10 +157,10 @@ export const Episode1MoonExpedition: React.FC<Episode1MoonExpeditionProps> = ({
           <div className="relative aspect-[16/9] max-h-[64vh] w-full bg-slate-950 overflow-hidden group">
             <video
               ref={prologueVideoRef}
-              src="./assets/videos/ep1_cg0_prologue.mp4"
+              src="./assets/videos/ep1_cg0_prologue.mp4?v=ios31"
               poster="./assets/expedition/duo_bridge.jpg"
               playsInline
-              preload="metadata"
+              preload="auto"
               onClick={handleTogglePrologue}
               onPlay={() => {
                 setProloguePlaying(true);

@@ -191,15 +191,8 @@ export const Stage2ChemVacuum: React.FC<Stage2ChemVacuumProps> = ({
 
   const handleLaunchClick = () => {
     audioEngine.playVictoryFanfare();
-    speechEngine.speak(
-      'ep1_s2_success',
-      '超低温液氢液氧二比一配比精准达标，反推着陆引擎与隔热外甲全部就位！倒计时，三、二、一，点火升空！',
-      'ep1/ep1_s2_success.mp3',
-      false,
-    );
-    window.setTimeout(() => {
-      onComplete();
-    }, 1100);
+    // 直接在用户点击手势栈内切换进 CG1 剧场，避免 setTimeout 破坏 iPad Safari 视频自动播放权限
+    onComplete();
   };
 
   if (showLesson) {
