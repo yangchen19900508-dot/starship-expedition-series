@@ -1,7 +1,8 @@
 import React, { useEffect, useState } from 'react';
-import { Volume2, SkipForward, Film, RotateCcw } from 'lucide-react';
+import { SkipForward, Film, RotateCcw } from 'lucide-react';
 import { CutsceneConfig } from '../../data/episode1Data';
 import { speechEngine } from '../../utils/speechEngine';
+import { SpeakButton } from './SpeakButton';
 
 interface CutsceneTheaterProps {
   config: CutsceneConfig;
@@ -9,34 +10,18 @@ interface CutsceneTheaterProps {
 }
 
 /**
- * 电影级过场视频剧场：
- * - 自动优先播放 public/assets/videos/ep1_cgX_*.mp4（1080p AI 生成电影视频）
- * - 在视频渲染前自动播放 16:9 电影关键帧动态推拉镜头（Ken Burns 动效）+ 指挥官/来奇真实配音 + 电影字幕
+ * 2.0 IMAX 电影级过场视频剧场（护眼大字幕 + 原生 HTTP 流式播控）
  */
 export const CutsceneTheater: React.FC<CutsceneTheaterProps> = ({ config, onContinue }) => {
-  const [hasVideo, setHasVideo] = useState(false);
+  const [hasVideo, setHasVideo] = useState(true);
   const [imgFallback, setImgFallback] = useState(false);
   const [replayKey, setReplayKey] = useState(0);
 
   useEffect(() => {
-    let active = true;
-    fetch(config.videoFile, { method: 'HEAD' })
-      .then((res) => {
-        if (active && res.ok && res.headers.get('content-type')?.includes('video')) {
-          setHasVideo(true);
-        } else if (active) {
-          setHasVideo(false);
-        }
-      })
-      .catch(() => {
-        if (active) setHasVideo(false);
-      });
-
-    // 自动播放指挥官 / 小狗来奇电影旁白配音
+    setHasVideo(true);
     speechEngine.speak(config.id, config.caption, config.narrationAudio, false);
 
     return () => {
-      active = false;
       speechEngine.stop();
     };
   }, [config, replayKey]);
@@ -45,15 +30,15 @@ export const CutsceneTheater: React.FC<CutsceneTheaterProps> = ({ config, onCont
 
   return (
     <div className="w-full max-w-6xl mx-auto space-y-4">
-      <div className="glass-panel rounded-3xl overflow-hidden border border-amber-400/50 shadow-2xl">
+      <div className="glass-panel rounded-3xl overflow-hidden border-2 border-amber-400/55 shadow-2xl">
         {/* 顶部影院标题栏 */}
-        <div className="px-5 py-3 bg-slate-950/85 border-b border-slate-800 flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2">
-            <Film className="w-4.5 h-4.5 text-amber-400" />
-            <span className="text-sm sm:text-base font-bold text-white">{config.title}</span>
+        <div className="px-5 sm:px-6 py-3.5 bg-slate-950/90 border-b border-slate-800 flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2.5">
+            <Film className="w-5 h-5 text-amber-400 shrink-0" />
+            <span className="text-lg sm:text-xl font-extrabold text-white">{config.title}</span>
           </div>
-          <span className="text-[11px] px-2.5 py-0.5 rounded-full bg-amber-500/20 text-amber-200 border border-amber-400/40 font-mono">
-            {hasVideo ? '1080P AI 电影过场' : '电影分镜演出版'}
+          <span className="text-sm px-3 py-1 rounded-full bg-amber-500/20 text-amber-200 border border-amber-400/45 font-bold">
+            {hasVideo ? config.durationBadge : '电影分镜演出版'}
           </span>
         </div>
 
@@ -61,13 +46,16 @@ export const CutsceneTheater: React.FC<CutsceneTheaterProps> = ({ config, onCont
         <div className="relative aspect-video bg-black overflow-hidden">
           {hasVideo ? (
             <video
-              key={replayKey}
+              key={`${config.videoFile}-${replayKey}`}
               src={config.videoFile}
               poster={displayImage}
               autoPlay
               loop
+              muted
               playsInline
+              preload="auto"
               controls={false}
+              onError={() => setHasVideo(false)}
               className="w-full h-full object-cover"
             />
           ) : (
@@ -81,36 +69,36 @@ export const CutsceneTheater: React.FC<CutsceneTheaterProps> = ({ config, onCont
             />
           )}
 
-          {/* 电影级底部渐变与中文台词字幕 */}
-          <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/90 via-black/55 to-transparent p-4 sm:p-6">
-            <div className="inline-flex items-center gap-1.5 text-[11px] font-bold text-sky-300 mb-1">
-              <span>{config.speaker === '来奇' ? '🐶 来奇' : '🎙️ 地面总控指挥官'}</span>
+          {/* 电影级底部渐变与大号护眼中文台词字幕 */}
+          <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/95 via-black/65 to-transparent p-5 sm:p-7">
+            <div className="inline-flex items-center gap-1.5 text-sm font-extrabold text-sky-300 mb-1.5">
+              <span>{config.speaker === '来奇' ? '🐶 AI 小狗来奇' : '🎙️ 地面总控指挥官'}</span>
             </div>
-            <p className="text-sm sm:text-lg font-semibold text-white leading-relaxed drop-shadow">
+            <p className="text-base sm:text-xl font-bold text-white leading-relaxed drop-shadow">
               {config.caption}
             </p>
           </div>
         </div>
 
         {/* 底部剧场控制栏 */}
-        <div className="px-5 py-3.5 bg-slate-950/90 flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-2">
+        <div className="px-5 sm:px-6 py-4 bg-slate-950/95 flex flex-wrap items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center gap-2.5">
             <button
               type="button"
               onClick={() => setReplayKey((k) => k + 1)}
-              className="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
+              className="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-100 text-base font-bold flex items-center gap-2 cursor-pointer active:scale-95"
             >
-              <RotateCcw className="w-3.5 h-3.5" />
+              <RotateCcw className="w-4 h-4" />
               <span>重播本段</span>
             </button>
-            <button
-              type="button"
-              onClick={() => speechEngine.speak(config.id, config.caption, config.narrationAudio, false)}
-              className="px-3.5 py-2 rounded-xl bg-sky-500/20 hover:bg-sky-500/30 border border-sky-400/40 text-sky-200 text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
-            >
-              <Volume2 className="w-3.5 h-3.5" />
-              <span>{config.speaker === '来奇' ? '🐶 听来奇播报' : '🎙️ 听指挥官旁白'}</span>
-            </button>
+            <SpeakButton
+              audioId={config.id}
+              audioFile={config.narrationAudio}
+              fallbackText={config.caption}
+              speaker={config.speaker === '来奇' ? 'laiki' : 'commander'}
+              label={config.speaker === '来奇' ? '🐶 重听来奇播报' : '🎙️ 重听指挥官旁白'}
+              size="md"
+            />
           </div>
 
           <button
@@ -119,10 +107,10 @@ export const CutsceneTheater: React.FC<CutsceneTheaterProps> = ({ config, onCont
               speechEngine.stop();
               onContinue();
             }}
-            className="px-7 py-2.5 rounded-2xl bg-gradient-to-r from-sky-500 via-blue-500 to-indigo-500 hover:from-sky-400 hover:to-indigo-400 text-white font-bold text-sm flex items-center gap-2 shadow-lg shadow-sky-500/30 cursor-pointer active:scale-95"
+            className="w-full sm:w-auto px-8 py-3.5 rounded-2xl bg-gradient-to-r from-sky-500 via-blue-500 to-indigo-500 hover:from-sky-400 hover:to-indigo-400 text-white font-extrabold text-base sm:text-lg flex items-center justify-center gap-2 shadow-xl shadow-sky-500/30 cursor-pointer active:scale-95"
           >
             <span>继续下一阶段任务</span>
-            <SkipForward className="w-4 h-4" />
+            <SkipForward className="w-5 h-5" />
           </button>
         </div>
       </div>
