@@ -64,23 +64,9 @@ export const App: React.FC = () => {
     audioEngine.unlock();
     speechEngine.unlockIOS();
     audioEngine.playWarp();
+    speechEngine.stop();
     setActiveEpisode(targetEpisode);
     setHasStarted(true);
-    if (targetEpisode === 'ep2') {
-      speechEngine.speak(
-        'ep2_intro_cmd',
-        '深空总控中心呼叫呦呦舰长！火星发射窗口即将开启，准备启动霍曼转移轨道奔赴红色星球！',
-        'ep2/ep2_intro_cmd.mp3',
-        false,
-      );
-    } else {
-      speechEngine.speak(
-        'ep1_intro_cmd',
-        '星际探索号，地面总控中心呼叫呦呦舰长！月球南极发现神秘水冰信号，请做好登月出发准备！',
-        'ep1/ep1_intro_cmd.mp3',
-        false,
-      );
-    }
   };
 
   const handleForceRefresh = useCallback(async () => {

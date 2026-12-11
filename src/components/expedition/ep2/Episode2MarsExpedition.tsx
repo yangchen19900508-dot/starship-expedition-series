@@ -8,6 +8,9 @@ import {
   Pause,
   Film,
   BookOpen,
+  Loader2,
+  ExternalLink,
+  AlertCircle,
 } from 'lucide-react';
 import { EP2_CUTSCENES, EP2_DEBRIEF_CARDS, Ep2StageId } from '../../../data/episode2Data';
 import { speechEngine } from '../../../utils/speechEngine';
@@ -44,8 +47,14 @@ export const Episode2MarsExpedition: React.FC<Episode2MarsExpeditionProps> = ({
 }) => {
   const [stage, setStage] = useState<Ep2StageId>('briefing');
   const [prologuePlaying, setProloguePlaying] = useState(false);
+  const [prologueBuffering, setPrologueBuffering] = useState(false);
   const [prologueWatched, setPrologueWatched] = useState(false);
+  const [prologueRetry, setPrologueRetry] = useState(0);
+  const [prologueError, setPrologueError] = useState<string | null>(null);
   const prologueVideoRef = useRef<HTMLVideoElement | null>(null);
+
+  const prologueBaseSrc = './assets/videos/ep2_cg0_v3.mp4';
+  const prologueSrc = prologueRetry > 0 ? `${prologueBaseSrc}?r=${prologueRetry}` : prologueBaseSrc;
 
   useEffect(() => {
     return () => {
@@ -54,57 +63,89 @@ export const Episode2MarsExpedition: React.FC<Episode2MarsExpeditionProps> = ({
     };
   }, []);
 
-  const handleTogglePrologue = () => {
+  useEffect(() => {
+    const v = prologueVideoRef.current;
+    if (!v) return;
+    v.setAttribute('playsinline', 'true');
+    v.setAttribute('webkit-playsinline', 'true');
+  }, [prologueSrc, stage]);
+
+  const startProloguePlay = (fromStart = false) => {
     const video = prologueVideoRef.current;
     if (!video) return;
     speechEngine.stop();
-    if (video.paused || video.ended) {
-      if (video.ended) video.currentTime = 0;
-      audioEngine.playClick();
-      video.muted = audioEngine.getMuted();
-      audioEngine.setVoiceDucking(true);
-      video
-        .play()
-        .then(() => setProloguePlaying(true))
-        .catch(() => {
-          // 极端省电模式下回退静音播放，确保画面绝不卡死
+    audioEngine.playClick();
+    setPrologueError(null);
+
+    if (video.error || video.networkState === HTMLMediaElement.NETWORK_NO_SOURCE) {
+      setPrologueBuffering(true);
+      setPrologueRetry((c) => c + 1);
+      window.setTimeout(() => {
+        const v2 = prologueVideoRef.current;
+        if (!v2) return;
+        v2.muted = audioEngine.getMuted();
+        v2.play().catch(() => setPrologueBuffering(false));
+      }, 120);
+      return;
+    }
+
+    if (fromStart || video.ended) {
+      try {
+        video.currentTime = 0;
+      } catch {
+        // 忽略未就绪时的 seek
+      }
+    }
+
+    setPrologueBuffering(true);
+    video.muted = audioEngine.getMuted();
+    audioEngine.setVoiceDucking(true);
+    video
+      .play()
+      .then(() => {
+        setProloguePlaying(true);
+        setPrologueBuffering(false);
+      })
+      .catch((err: unknown) => {
+        const errName = err instanceof Error ? err.name : '';
+        if (errName === 'NotAllowedError') {
           video.muted = true;
           video
             .play()
-            .then(() => setProloguePlaying(true))
+            .then(() => {
+              setProloguePlaying(true);
+              setPrologueBuffering(false);
+            })
             .catch(() => {
               setProloguePlaying(false);
+              setPrologueBuffering(false);
               audioEngine.setVoiceDucking(false);
+              setPrologueError('播放器被系统拦截，请直接点画面左下角 ▶ 按钮或下方“原生直播”。');
             });
-        });
+        } else {
+          setProloguePlaying(false);
+          setPrologueBuffering(false);
+          audioEngine.setVoiceDucking(false);
+          setPrologueError('视频流缓冲中断（GitHub 网络波动），请点“重新加载”或“Safari 原生打开”。');
+        }
+      });
+  };
+
+  const handleTogglePrologue = () => {
+    const video = prologueVideoRef.current;
+    if (!video) return;
+    if (video.paused || video.ended) {
+      startProloguePlay(false);
     } else {
       video.pause();
       setProloguePlaying(false);
+      setPrologueBuffering(false);
       audioEngine.setVoiceDucking(false);
     }
   };
 
   const handleReplayPrologue = () => {
-    const video = prologueVideoRef.current;
-    if (!video) return;
-    speechEngine.stop();
-    audioEngine.playClick();
-    video.currentTime = 0;
-    video.muted = audioEngine.getMuted();
-    audioEngine.setVoiceDucking(true);
-    video
-      .play()
-      .then(() => setProloguePlaying(true))
-      .catch(() => {
-        video.muted = true;
-        video
-          .play()
-          .then(() => setProloguePlaying(true))
-          .catch(() => {
-            setProloguePlaying(false);
-            audioEngine.setVoiceDucking(false);
-          });
-      });
+    startProloguePlay(true);
   };
 
   const goStage = (next: Ep2StageId, celebrate = false) => {
@@ -160,36 +201,67 @@ export const Episode2MarsExpedition: React.FC<Episode2MarsExpeditionProps> = ({
         </div>
       </div>
 
-      {/* ========= 火星第 2 集启航序幕剧场（17 秒三镜头音画合一） ========= */}
+      {/* ========= 火星第 2 集启航序幕剧场（29 秒三镜头音画合一） ========= */}
       {stage === 'briefing' && (
         <div className="w-full max-w-6xl mx-auto glass-panel rounded-3xl overflow-hidden border-2 border-rose-400/55 shadow-2xl">
           <div className="relative aspect-[16/9] max-h-[64vh] w-full bg-slate-950 overflow-hidden">
             <video
               ref={prologueVideoRef}
-              src="./assets/videos/ep2_cg0_v2.mp4"
+              key={prologueSrc}
+              src={prologueSrc}
               poster="./assets/expedition/ep2_cg0_keyframe.jpg"
               playsInline
               controls
-              preload="metadata"
-              onPlay={() => {
+              preload="auto"
+              onLoadStart={() => setPrologueError(null)}
+              onCanPlay={() => {
+                setPrologueBuffering(false);
+                setPrologueError(null);
+              }}
+              onWaiting={() => setPrologueBuffering(true)}
+              onPlaying={() => {
                 speechEngine.stop();
                 setProloguePlaying(true);
+                setPrologueBuffering(false);
+                setPrologueError(null);
                 audioEngine.setVoiceDucking(true);
               }}
               onPause={() => {
                 setProloguePlaying(false);
+                setPrologueBuffering(false);
                 audioEngine.setVoiceDucking(false);
               }}
               onEnded={() => {
                 setProloguePlaying(false);
+                setPrologueBuffering(false);
                 setPrologueWatched(true);
                 audioEngine.setVoiceDucking(false);
+              }}
+              onError={(e) => {
+                setProloguePlaying(false);
+                setPrologueBuffering(false);
+                audioEngine.setVoiceDucking(false);
+                const code = e.currentTarget.error?.code;
+                if (prologueRetry < 2) {
+                  window.setTimeout(() => setPrologueRetry((c) => c + 1), 800);
+                } else {
+                  setPrologueError(
+                    `开场大片加载失败（错误码 ${code ?? '网络中断'}），请点击下方“重新加载”或“Safari 原生打开”。`,
+                  );
+                }
               }}
               className="w-full h-full object-cover"
             />
 
-            {!prologuePlaying && (
-              <div className="absolute inset-0 bg-gradient-to-t from-[#040916]/90 via-[#040916]/35 to-black/20 pointer-events-none flex items-center justify-center">
+            {prologueBuffering && (
+              <div className="absolute top-3.5 left-3.5 px-3.5 py-1.5 rounded-xl bg-black/75 border border-rose-400/50 text-rose-200 text-sm font-bold flex items-center gap-2 pointer-events-none">
+                <Loader2 className="w-4 h-4 animate-spin" />
+                <span>正在缓冲开场大片…</span>
+              </div>
+            )}
+
+            {!prologuePlaying && !prologueBuffering && (
+              <div className="absolute inset-x-0 top-0 bottom-14 bg-gradient-to-b from-black/25 via-[#040916]/35 to-transparent pointer-events-none flex items-center justify-center">
                 <button
                   type="button"
                   onClick={handleTogglePrologue}
@@ -219,6 +291,37 @@ export const Episode2MarsExpedition: React.FC<Episode2MarsExpeditionProps> = ({
             )}
           </div>
 
+          {prologueError && (
+            <div className="px-5 py-3 bg-rose-950/90 border-t border-rose-500/50 flex flex-wrap items-center justify-between gap-2 text-rose-100 text-sm">
+              <div className="flex items-center gap-2 font-bold">
+                <AlertCircle className="w-4 h-4 text-rose-300 shrink-0" />
+                <span>{prologueError}</span>
+              </div>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setPrologueError(null);
+                    setPrologueBuffering(true);
+                    setPrologueRetry((c) => c + 1);
+                  }}
+                  className="px-3 py-1.5 rounded-lg bg-rose-500/40 hover:bg-rose-500/60 border border-rose-300/60 text-white font-bold cursor-pointer"
+                >
+                  🔄 重新加载
+                </button>
+                <a
+                  href={prologueBaseSrc}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="px-3 py-1.5 rounded-lg bg-sky-500/35 hover:bg-sky-500/55 border border-sky-300/60 text-white font-bold inline-flex items-center gap-1"
+                >
+                  <ExternalLink className="w-3.5 h-3.5" />
+                  <span>Safari 原生打开</span>
+                </a>
+              </div>
+            </div>
+          )}
+
           <div className="px-5 sm:px-6 pt-4 pb-2 border-t border-slate-800 space-y-1.5">
             <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-rose-500/20 border border-rose-400/55 text-rose-200 text-sm font-bold">
               <Film className="w-4 h-4" />
@@ -242,6 +345,16 @@ export const Episode2MarsExpedition: React.FC<Episode2MarsExpeditionProps> = ({
                 <Film className="w-5 h-5" />
                 <span>🎬 重播启航大片</span>
               </button>
+
+              <a
+                href={prologueBaseSrc}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="px-3.5 py-2.5 rounded-xl bg-slate-800/90 hover:bg-slate-700 border border-slate-600 text-slate-200 text-sm font-bold inline-flex items-center gap-1.5"
+              >
+                <ExternalLink className="w-4 h-4" />
+                <span>原生直播</span>
+              </a>
 
               <SpeakButton
                 audioId="ep2_intro_cmd"

@@ -340,7 +340,7 @@ export const EP2_CUTSCENES: Record<'cg1' | 'cg2' | 'cg3', CutsceneConfig> = {
     title: '🎬 第一幕 · 恐怖七分钟 · 冲破火星大气层',
     subtitle: '1,600°C 等离子防热大底 → 超音速橙白巨伞绽放 → 蓝白反推卷起铁锈红沙尘着陆！',
     durationBadge: 'IMAX 70MM · 三镜头 29 秒精准卡点大片',
-    videoFile: './assets/videos/ep2_cg1_v2.mp4',
+    videoFile: './assets/videos/ep2_cg1_v3.mp4',
     fallbackImage: './assets/expedition/ep2_cg1_keyframe.jpg',
     narrationAudio: 'ep2/ep2_cg1_narration.mp3',
     caption:
@@ -352,7 +352,7 @@ export const EP2_CUTSCENES: Record<'cg1' | 'cg2' | 'cg3', CutsceneConfig> = {
     title: '🎬 第二幕 · 壮美火星地貌 · 蓝日落奇观',
     subtitle: '呦呦与来奇扫描红岩探索奥林帕斯山 → 航拍水手号大峡谷 → 绝美火星冰蓝日落！',
     durationBadge: 'IMAX 70MM · 三镜头 29 秒精准卡点大片',
-    videoFile: './assets/videos/ep2_cg2_v2.mp4',
+    videoFile: './assets/videos/ep2_cg2_v3.mp4',
     fallbackImage: './assets/expedition/ep2_cg2_keyframe.jpg',
     narrationAudio: 'ep2/ep2_cg2_narration.mp3',
     caption:
@@ -364,7 +364,7 @@ export const EP2_CUTSCENES: Record<'cg1' | 'cg2' | 'cg3', CutsceneConfig> = {
     title: '🎬 终幕 · 奥林帕斯前哨 · 火星生态基地凯旋',
     subtitle: '3D 打印防辐射穹顶与绿植温室建成 → 暮色基地灯火遥望蓝星 → 呦呦与来奇插旗凯旋！',
     durationBadge: 'IMAX 70MM · 三镜头 29 秒精准卡点大片',
-    videoFile: './assets/videos/ep2_cg3_v2.mp4',
+    videoFile: './assets/videos/ep2_cg3_v3.mp4',
     fallbackImage: './assets/expedition/ep2_cg3_keyframe.jpg',
     narrationAudio: 'ep2/ep2_cg3_narration.mp3',
     caption:
