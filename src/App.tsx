@@ -8,6 +8,7 @@ import {
   Award,
   BookOpen,
   Music,
+  RefreshCw,
 } from 'lucide-react';
 import { audioEngine } from './utils/audioEngine';
 import { speechEngine } from './utils/speechEngine';
@@ -81,6 +82,26 @@ export const App: React.FC = () => {
       );
     }
   };
+
+  const handleForceRefresh = useCallback(async () => {
+    audioEngine.playClick();
+    speechEngine.stop();
+    try {
+      if ('caches' in window) {
+        const keys = await window.caches.keys();
+        await Promise.all(keys.map((k) => window.caches.delete(k)));
+      }
+      if ('serviceWorker' in navigator) {
+        const regs = await navigator.serviceWorker.getRegistrations();
+        await Promise.all(regs.map((r) => r.unregister()));
+      }
+    } catch {
+      // 忽略清理异常，继续强制刷新
+    }
+    const url = new URL(window.location.href);
+    url.searchParams.set('v', String(Date.now()));
+    window.location.replace(url.toString());
+  }, []);
 
   const handleEp1Completed = () => {
     passportStore.completeEpisode1();
@@ -203,6 +224,16 @@ export const App: React.FC = () => {
               title={bgmEnabled ? '太空氛围音乐：已开启' : '太空氛围音乐：已关闭'}
             >
               <Music className="w-5 h-5" />
+            </button>
+
+            <button
+              type="button"
+              onClick={handleForceRefresh}
+              aria-label="强制刷新最新版"
+              className="glass-panel rounded-2xl w-11 h-11 flex items-center justify-center border-emerald-400/45 text-emerald-300 hover:bg-emerald-500/20 transition-all cursor-pointer active:scale-95"
+              title="强制刷新最新版（清除旧缓存）"
+            >
+              <RefreshCw className="w-5 h-5" />
             </button>
 
             <button
