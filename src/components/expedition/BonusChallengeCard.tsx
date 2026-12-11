@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Star, CheckCircle2, Sparkles, XCircle } from 'lucide-react';
 import { EP1_BONUS_CHALLENGES } from '../../data/episode1Data';
+import { EP2_BONUS_CHALLENGES } from '../../data/episode2Data';
 import { passportStore } from '../../utils/passportStore';
 import { audioEngine } from '../../utils/audioEngine';
 import { speechEngine } from '../../utils/speechEngine';
@@ -8,24 +9,28 @@ import { SpeakButton } from './SpeakButton';
 
 interface BonusChallengeCardProps {
   stageNum: 1 | 2 | 3 | 4;
+  episode?: 1 | 2;
   onStarEarned?: () => void;
 }
 
 /**
- * 每关通关后浮现的选做「⭐ 小科学家高阶数学/思维加分题」
- * 答对放烟花并点亮《小舰长星际护照》金色荣誉星！
+ * 每关通关后浮现的选做「⭐ 小科学家高阶数学/思维加分题」（支持第 1 集 + 第 2 集）
  */
 export const BonusChallengeCard: React.FC<BonusChallengeCardProps> = ({
   stageNum,
+  episode = 1,
   onStarEarned,
 }) => {
-  const challenge = EP1_BONUS_CHALLENGES[stageNum];
+  const challenge =
+    episode === 2 ? EP2_BONUS_CHALLENGES[stageNum] : EP1_BONUS_CHALLENGES[stageNum];
   const [selectedKey, setSelectedKey] = useState<string | null>(null);
   const [alreadyEarned, setAlreadyEarned] = useState<boolean>(() =>
     passportStore.getState().earnedBonusStarIds.includes(challenge.id),
   );
 
   useEffect(() => {
+    setSelectedKey(null);
+    setAlreadyEarned(passportStore.getState().earnedBonusStarIds.includes(challenge.id));
     return passportStore.subscribe((st) =>
       setAlreadyEarned(st.earnedBonusStarIds.includes(challenge.id)),
     );

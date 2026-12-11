@@ -1,20 +1,26 @@
 import React, { useEffect, useState } from 'react';
 import { BookOpen, ChevronDown, ChevronUp, CheckCircle2 } from 'lucide-react';
 import { EP1_KNOWLEDGE_CARDS } from '../../data/episode1Data';
+import { EP2_KNOWLEDGE_CARDS } from '../../data/episode2Data';
 import { passportStore } from '../../utils/passportStore';
 import { audioEngine } from '../../utils/audioEngine';
 import { SpeakButton } from './SpeakButton';
 
 interface LaikiKnowledgeDrawerProps {
   stageNum: 1 | 2 | 3 | 4;
+  episode?: 1 | 2;
 }
 
 /**
- * 每关内置「🐶 来奇的硬核小百科」拓展卡
+ * 每关内置「🐶 来奇的硬核小百科」拓展卡（支持第 1 集月球 & 第 2 集火星）
  * 点开或收听后自动点亮《小舰长星际护照》知识卡片！
  */
-export const LaikiKnowledgeDrawer: React.FC<LaikiKnowledgeDrawerProps> = ({ stageNum }) => {
-  const cards = EP1_KNOWLEDGE_CARDS.filter((c) => c.stageNum === stageNum);
+export const LaikiKnowledgeDrawer: React.FC<LaikiKnowledgeDrawerProps> = ({
+  stageNum,
+  episode = 1,
+}) => {
+  const source = episode === 2 ? EP2_KNOWLEDGE_CARDS : EP1_KNOWLEDGE_CARDS;
+  const cards = source.filter((c) => c.stageNum === stageNum);
   const [expanded, setExpanded] = useState(false);
   const [collectedIds, setCollectedIds] = useState<string[]>(
     passportStore.getState().collectedKnowledgeIds,

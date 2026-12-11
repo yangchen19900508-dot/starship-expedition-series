@@ -473,8 +473,8 @@ export const PASSPORT_PLANETS = [
     icon: '🔴',
     name: '火星奥林帕斯',
     badgeTitle: '红色星球拓荒勋章',
-    desc: '稀薄大气减速 · CO₂ 合成甲烷燃料',
-    available: false,
+    desc: '稀薄大气减速 · 火星地貌探险与生态基地建设',
+    available: true,
   },
   {
     id: 'europa',

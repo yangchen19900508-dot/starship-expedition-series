@@ -1,6 +1,5 @@
 /**
- * 跨集《小舰长星际护照》本地进度存储（localStorage 持久化）
- * 记录：解锁星球徽章、已收集硬核知识卡 ID、已获得高阶金色荣誉星 ID
+ * 跨集《小舰长星际护照》本地进度存储（localStorage 持久化，支持第 1 集 + 第 2 集）
  */
 
 export interface PassportState {
@@ -8,6 +7,7 @@ export interface PassportState {
   collectedKnowledgeIds: string[];
   earnedBonusStarIds: string[];
   ep1Completed: boolean;
+  ep2Completed: boolean;
 }
 
 const STORAGE_KEY = 'starship_expedition_passport_v2';
@@ -18,6 +18,7 @@ const DEFAULT_STATE: PassportState = {
   collectedKnowledgeIds: [],
   earnedBonusStarIds: [],
   ep1Completed: false,
+  ep2Completed: false,
 };
 
 type Listener = (state: PassportState) => void;
@@ -45,9 +46,9 @@ class PassportStore {
             ? parsed.earnedBonusStarIds
             : [],
           ep1Completed: Boolean(parsed.ep1Completed),
+          ep2Completed: Boolean(parsed.ep2Completed),
         };
       }
-      // 兼容旧版存档
       const legacy = localStorage.getItem(LEGACY_KEY);
       if (legacy && JSON.parse(legacy).ep1Completed) {
         return {
@@ -57,7 +58,7 @@ class PassportStore {
         };
       }
     } catch {
-      // 忽略解析异常
+      // ignore
     }
     return { ...DEFAULT_STATE };
   }
@@ -66,7 +67,7 @@ class PassportStore {
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(this.state));
     } catch {
-      // 忽略存储限额异常
+      // ignore
     }
     this.listeners.forEach((fn) => fn(this.state));
   }
@@ -107,6 +108,18 @@ class PassportStore {
     this.state = {
       ...this.state,
       ep1Completed: true,
+      unlockedPlanets: planets,
+    };
+    this.save();
+  }
+
+  public completeEpisode2(): void {
+    const planets = this.state.unlockedPlanets.includes('mars')
+      ? this.state.unlockedPlanets
+      : [...this.state.unlockedPlanets, 'mars'];
+    this.state = {
+      ...this.state,
+      ep2Completed: true,
       unlockedPlanets: planets,
     };
     this.save();

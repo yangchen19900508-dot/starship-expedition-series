@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { X, Award, Star, BookOpen, Lock, CheckCircle2 } from 'lucide-react';
 import { EP1_KNOWLEDGE_CARDS, PASSPORT_PLANETS } from '../../data/episode1Data';
+import { EP2_KNOWLEDGE_CARDS } from '../../data/episode2Data';
 import { PassportState, passportStore } from '../../utils/passportStore';
 import { audioEngine } from '../../utils/audioEngine';
 import { speechEngine } from '../../utils/speechEngine';
@@ -12,14 +13,15 @@ interface StarshipPassportModalProps {
 }
 
 /**
- * 跨集《小舰长星际护照》抽屉弹窗
- * 展示：4 颗星球点亮进度 + 金色荣誉星 + 10 张硬核航天知识卡（全语音可复习）
+ * 跨集《小舰长星际护照》双集抽屉弹窗
+ * 展示：4 颗星球徽章 + 8 颗金色荣誉星 + 20 张硬核航天知识卡（第 1 集月球 10 张 + 第 2 集火星 10 张）
  */
 export const StarshipPassportModal: React.FC<StarshipPassportModalProps> = ({
   isOpen,
   onClose,
 }) => {
   const [passport, setPassport] = useState<PassportState>(passportStore.getState());
+  const [tab, setTab] = useState<'ep1' | 'ep2'>('ep2');
 
   useEffect(() => {
     return passportStore.subscribe(setPassport);
@@ -27,8 +29,9 @@ export const StarshipPassportModal: React.FC<StarshipPassportModalProps> = ({
 
   if (!isOpen) return null;
 
-  const totalStars = 4;
-  const totalCards = EP1_KNOWLEDGE_CARDS.length;
+  const totalStars = 8;
+  const totalCards = EP1_KNOWLEDGE_CARDS.length + EP2_KNOWLEDGE_CARDS.length;
+  const activeCards = tab === 'ep1' ? EP1_KNOWLEDGE_CARDS : EP2_KNOWLEDGE_CARDS;
 
   return (
     <div
@@ -74,7 +77,7 @@ export const StarshipPassportModal: React.FC<StarshipPassportModalProps> = ({
           </button>
         </div>
 
-        {/* 护照内容区（独立平滑滚动） */}
+        {/* 护照内容区 */}
         <div className="p-5 sm:p-7 overflow-y-auto hud-scroll space-y-6">
           {/* 核心荣誉指标 */}
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
@@ -145,7 +148,7 @@ export const StarshipPassportModal: React.FC<StarshipPassportModalProps> = ({
                           已获「{planet.badgeTitle}」
                         </span>
                       ) : planet.available ? (
-                        <span className="text-sky-300">🚀 正在远征中，通关即可点亮！</span>
+                        <span className="text-sky-300">🚀 航线已开通，通关即点亮！</span>
                       ) : (
                         <span className="text-slate-400 flex items-center gap-1">
                           <Lock className="w-4 h-4" />
@@ -159,13 +162,46 @@ export const StarshipPassportModal: React.FC<StarshipPassportModalProps> = ({
             </div>
           </div>
 
-          {/* 二、硬核航天知识卡片墙 */}
-          <div className="space-y-3">
-            <h3 className="text-lg sm:text-xl font-extrabold text-white">
-              📚 第 1 集硬核航天知识卡墙（点开每一关的「来奇小百科」即可解锁收录）
-            </h3>
+          {/* 二、分集硬核航天知识卡片墙 */}
+          <div className="space-y-3.5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h3 className="text-lg sm:text-xl font-extrabold text-white">
+                📚 硬核航天知识卡墙（全语音随时复习）
+              </h3>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    audioEngine.playClick();
+                    setTab('ep1');
+                  }}
+                  className={`px-4 py-2 rounded-xl text-sm font-extrabold border cursor-pointer ${
+                    tab === 'ep1'
+                      ? 'bg-sky-500/30 border-sky-300 text-white'
+                      : 'bg-slate-900 border-slate-700 text-slate-300'
+                  }`}
+                >
+                  🌙 第 1 集 · 月球篇（10 张）
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    audioEngine.playClick();
+                    setTab('ep2');
+                  }}
+                  className={`px-4 py-2 rounded-xl text-sm font-extrabold border cursor-pointer ${
+                    tab === 'ep2'
+                      ? 'bg-rose-500/30 border-rose-300 text-white'
+                      : 'bg-slate-900 border-slate-700 text-slate-300'
+                  }`}
+                >
+                  🔴 第 2 集 · 火星篇（10 张）
+                </button>
+              </div>
+            </div>
+
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
-              {EP1_KNOWLEDGE_CARDS.map((card) => {
+              {activeCards.map((card) => {
                 const collected = passport.collectedKnowledgeIds.includes(card.id);
                 return (
                   <div
@@ -207,7 +243,7 @@ export const StarshipPassportModal: React.FC<StarshipPassportModalProps> = ({
                       </>
                     ) : (
                       <p className="text-sm text-slate-400">
-                        前往第 {card.stageNum} 关展开「🐶 来奇的硬核小百科」即可解锁卡片与语音讲解！
+                        前往{tab === 'ep1' ? '第 1 集' : '第 2 集'}第 {card.stageNum} 关展开「🐶 来奇的硬核小百科」即可解锁！
                       </p>
                     )}
                   </div>
